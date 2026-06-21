@@ -1,0 +1,22 @@
+{
+  "$schema": "https://catalog.lintel.tools/schemas/claude-code/marketplace/latest.json",
+  "name": "data-agent-demo",
+  "owner": {
+    "name": "data-agent-demo"
+  },
+  "metadata": {
+    "description": "Educational demo: Claude skills for exploring SEC EDGAR data in Snowflake (not for production or investment use)",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "sec-edgar",
+      "description": "Educational demo skills for SEC EDGAR Snowflake data — table reference, sample SQL, and dbt workflow",
+      "version": "1.0.0",
+      "source": "./plugins/sec-edgar",
+      "strict": false,
+      "category": "data",
+      "tags": ["sec", "edgar", "snowflake", "dbt", "education", "demo"]
+    }
+  ]
+}
