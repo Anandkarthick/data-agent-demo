@@ -1,0 +1,370 @@
+# GENERATED — do not edit. Run: python validation/generate_all.py
+version: '1.0'
+_generated: true
+schema:
+  types:
+  - entity
+  - metric
+  - concept
+  - status
+  entry_fields:
+  - type
+  - category
+  - definition
+  - aliases
+  - primary_table
+  - primary_key
+  - default_variant
+  - variants
+  - states
+  - semantic_models
+  - sql_patterns
+  - gotchas
+  - related
+entries:
+  company:
+    type: entity
+    category: corporate_registry
+    definition: The public company that files with the SEC. Identified by CIK (Central
+      Index Key), a permanent 10-digit identifier assigned by the SEC. Join to filings
+      and financial facts on cik.
+    aliases:
+    - company
+    - issuer
+    - registrant
+    - public company
+    - cik
+    - ticker company
+    primary_table: finance.analytics.an_dim_companies
+    primary_key: cik
+    semantic_models:
+    - an_dim_companies
+    gotchas:
+    - Identifier is cik — not display name columns.
+    - 'Grain: one row per cik'
+    related:
+    - company
+  filing:
+    type: entity
+    category: regulatory_reporting
+    definition: A single EDGAR submission — one 10-K, 10-Q, or amendment. Identified
+      by ADSH (accession number), the unique key linking structured XBRL data and
+      filing document text.
+    aliases:
+    - filing
+    - submission
+    - report
+    - accession
+    - adsh
+    - 10-k
+    - 10-q
+    primary_table: finance.analytics.an_dim_filings
+    primary_key: adsh
+    semantic_models:
+    - an_dim_filings
+    gotchas:
+    - Identifier is adsh — not display name columns.
+    - 'Grain: one row per adsh'
+    related:
+    - filing
+  company_count:
+    type: metric
+    category: corporate_registry
+    definition: Number of distinct public companies (CIKs) in the SEC EDGAR demo dataset.
+      Each company appears once in the company dimension.
+    aliases:
+    - company count
+    - company count
+    - number of companies
+    - how many companies
+    - issuer count
+    primary_table: finance.analytics.an_dim_companies
+    default_variant: default
+    semantic_models:
+    - an_dim_companies
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  filing_count:
+    type: metric
+    category: regulatory_reporting
+    definition: Number of distinct EDGAR submissions (10-K, 10-Q, amendments) in the
+      dataset. One accession number (ADSH) = one filing.
+    aliases:
+    - filing count
+    - filing count
+    - number of filings
+    - submission count
+    - how many filings
+    primary_table: finance.analytics.an_dim_filings
+    default_variant: default
+    semantic_models:
+    - an_dim_filings
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  filings_with_text_count:
+    type: metric
+    category: regulatory_reporting
+    definition: Number of filings where the full EDGAR document text is loaded in
+      the demo corpus (~700 of 38,745 total filings).
+    aliases:
+    - filings with text
+    - filings with text
+    - narrative filings
+    - searchable filings
+    primary_table: finance.analytics.an_dim_filings
+    default_variant: default
+    semantic_models:
+    - an_dim_filings
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+    variants:
+    - name: default
+      filter: '{{ Dimension(''has_filing_text'') }} = true'
+  companies_with_filings_count:
+    type: metric
+    category: regulatory_reporting
+    definition: Number of distinct companies that have submitted at least one filing
+      included in the dataset.
+    aliases:
+    - companies with filings
+    primary_table: finance.analytics.an_dim_filings
+    default_variant: default
+    semantic_models:
+    - an_dim_filings
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  financial_fact_count:
+    type: metric
+    category: financial_reporting
+    definition: Number of distinct XBRL numeric facts at the declared grain (filing
+      + tag + period + segment). Uses a composite natural key to avoid double-counting.
+    aliases:
+    - financial fact count
+    - fact count
+    - number of facts
+    - xbrl fact count
+    primary_table: finance.analytics.an_fct_financial_facts
+    default_variant: default
+    semantic_models:
+    - an_fct_financial_facts
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  filings_with_facts_count:
+    type: metric
+    category: financial_reporting
+    definition: Number of distinct filings that contain at least one structured XBRL
+      numeric fact.
+    aliases:
+    - filings with xbrl facts
+    primary_table: finance.analytics.an_fct_financial_facts
+    default_variant: default
+    semantic_models:
+    - an_fct_financial_facts
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  companies_with_facts_count:
+    type: metric
+    category: financial_reporting
+    definition: Number of distinct companies that have at least one reported XBRL
+      numeric fact in the dataset.
+    aliases:
+    - companies with financial facts
+    primary_table: finance.analytics.an_fct_financial_facts
+    default_variant: default
+    semantic_models:
+    - an_fct_financial_facts
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  total_reported_amount:
+    type: metric
+    category: financial_reporting
+    definition: Sum of all reported numeric fact values. Meaningless without filtering
+      by tag (e.g. NetIncomeLoss) and is_consolidated — use consolidated_usd_amount
+      or filter by tag for business metrics.
+    aliases:
+    - total reported amount
+    primary_table: finance.analytics.an_fct_financial_facts
+    default_variant: default
+    semantic_models:
+    - an_fct_financial_facts
+    gotchas:
+    - Always filter by tag and is_consolidated for interpretable totals
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  consolidated_usd_amount:
+    type: metric
+    category: financial_reporting
+    definition: Sum of company-wide USD fact amounts (no segment breakdown). Equivalent
+      to filtering is_consolidated = true and unit_of_measure = 'USD'. Still requires
+      a tag filter (e.g. NetIncomeLoss) for a specific financial line item.
+    aliases:
+    - consolidated usd amount
+    - consolidated amount
+    - usd amount
+    - consolidated usd
+    primary_table: finance.analytics.an_fct_financial_facts
+    default_variant: default
+    semantic_models:
+    - an_fct_financial_facts
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+    variants:
+    - name: default
+      filter: '{{ Dimension(''is_consolidated'') }} = true AND {{ Dimension(''unit_of_measure'')
+        }} = ''USD''
+
+        '
+  facts_per_filing:
+    type: metric
+    category: general
+    definition: Average number of distinct XBRL facts per filing. Indicates how data-dense
+      each submission is (typical 10-K has hundreds of facts).
+    aliases:
+    - facts per filing
+    primary_table: null
+    default_variant: default
+    semantic_models: []
+    gotchas:
+    - Use count(distinct <key>) for counts — never count(*).
+    related: []
+  is_well_known_seasoned_issuer:
+    type: status
+    category: regulatory_reporting
+    definition: SEC Well-Known Seasoned Issuer status.
+    aliases:
+    - wksi
+    - seasoned issuer
+    primary_table: finance.analytics.an_dim_filings
+    states:
+    - value: true
+      label: wksi
+      meaning: Qualifies as WKSI.
+    - value: false
+      label: not_wksi
+      meaning: Does not qualify as WKSI.
+    semantic_models:
+    - an_dim_filings
+    gotchas:
+    - 'Filter column: is_well_known_seasoned_issuer'
+  has_filing_text:
+    type: status
+    category: document_coverage
+    definition: Whether full EDGAR narrative document text is loaded in the demo corpus.
+    aliases:
+    - has text
+    - document loaded
+    - narrative available
+    primary_table: finance.analytics.an_dim_filings
+    states:
+    - value: true
+      label: has_text
+      meaning: Full document text available.
+    - value: false
+      label: no_text
+      meaning: Structured XBRL only in demo.
+    semantic_models:
+    - an_dim_filings
+    gotchas:
+    - 'Filter column: has_filing_text'
+  is_consolidated:
+    type: status
+    category: financial_reporting
+    definition: Whether a financial fact is a company-wide consolidated total.
+    aliases:
+    - consolidated
+    - company total
+    - headline
+    primary_table: finance.analytics.an_fct_financial_facts
+    states:
+    - value: true
+      label: consolidated
+      meaning: Company-wide total.
+    - value: false
+      label: segmented
+      meaning: Segment or subsidiary breakdown.
+    semantic_models:
+    - an_fct_financial_facts
+    gotchas:
+    - 'Filter column: is_consolidated'
+  consolidated_reporting:
+    type: concept
+    category: financial_reporting
+    definition: Filter to company-wide totals without segment breakdown. Use is_consolidated
+      = true.
+    aliases:
+    - consolidated
+    - company total
+    - headline metrics
+    - no segments
+    primary_table: finance.analytics.an_fct_financial_facts
+    semantic_models:
+    - an_fct_financial_facts
+    sql_patterns:
+    - description: Consolidated filter
+      sql: WHERE is_consolidated = true
+    gotchas:
+    - Omitting this filter double-counts segment rows.
+    related:
+    - is_consolidated
+  primary_reporting_period:
+    type: concept
+    category: financial_reporting
+    definition: Match fact period to filing primary period — excludes comparative
+      prior-year columns in same 10-K.
+    aliases:
+    - primary period
+    - current period
+    - non-comparative
+    - report period
+    primary_table: finance.analytics.an_fct_financial_facts
+    semantic_models:
+    - an_fct_financial_facts
+    sql_patterns:
+    - description: Primary period filter
+      sql: WHERE period_end_date = filing_period_end_date
+    gotchas:
+    - Without this, one 10-K returns multiple fiscal years of facts.
+    related:
+    - financial_fact
+  fiscal_vs_calendar_year:
+    type: concept
+    category: corporate_registry
+    definition: Companies use custom fiscal year ends. fiscal_year label may differ
+      from calendar year of period_end_date.
+    aliases:
+    - fiscal year
+    - fiscal calendar
+    - reporting year
+    primary_table: finance.analytics.an_dim_filings
+    semantic_models:
+    - an_dim_filings
+    - an_fct_financial_facts
+    gotchas:
+    - Apple fiscal_year 2024 ends in September, not December.
+  xbrl_tag_resolution:
+    type: concept
+    category: data_interpretation
+    definition: Map human financial terms to XBRL tag codes using tag and tag_label
+      columns.
+    aliases:
+    - tag lookup
+    - gaap tag
+    - concept mapping
+    - xbrl concept
+    primary_table: finance.analytics.an_fct_financial_facts
+    semantic_models:
+    - an_fct_financial_facts
+    sql_patterns:
+    - description: Find tag by label
+      sql: SELECT DISTINCT tag, tag_label FROM finance.analytics.an_fct_financial_facts
+        WHERE tag_label ILIKE '%revenue%'
+    gotchas:
+    - Multiple tags can mean revenue — check tag column.

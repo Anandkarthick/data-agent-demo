@@ -1,0 +1,162 @@
+# GENERATED — do not edit. Run: python validation/generate_all.py
+name: an_dim_companies
+description: The register of public companies in the SEC EDGAR demo dataset. Each
+  row is one legal entity identified by CIK, with attributes taken from its most recent
+  filing. Use this table to look up company names, industry codes, and headquarters
+  — not for financial amounts (see finance.analytics.an_fct_financial_facts or metrics
+  tables).
+source_table: finance.analytics.an_dim_companies
+grain: one row per cik
+primary_key: cik
+domains:
+- corporate_registry
+- identity
+use_for:
+- Lookup and browse
+- Company master and filters
+avoid_for:
+- Financial amounts — use an_fct_financial_facts or metrics tables
+entities:
+- name: company
+  type: primary
+  expr: cik
+  description: 'The public company that files with the SEC. Identified by CIK (Central
+    Index Key), a permanent 10-digit identifier assigned by the SEC. Join to filings
+    and financial facts on cik.
+
+    '
+  label: Company
+  meta:
+    sample_value: 0000320193
+    business_definition: 'A legal entity registered with the SEC that submits periodic
+      reports (10-K, 10-Q). CIK is the stable key across all filings and facts.
+
+      '
+dimensions:
+- name: company_name
+  type: categorical
+  expr: company_name
+  label: Company Name
+  description: 'Legal name of the company as recorded on its most recent EDGAR filing.
+    Names can change over time; this reflects the latest filing in the dataset.
+
+    '
+  meta:
+    sample_value: APPLE INC
+- name: sic
+  type: categorical
+  expr: sic
+  label: SIC Code
+  description: 'Standard Industrial Classification code assigned by the SEC indicating
+    the company''s primary industry (e.g. 3571 = Electronic Computers).
+
+    '
+  meta:
+    sample_value: '3571'
+- name: business_country
+  type: categorical
+  expr: business_country
+  label: Headquarters Country
+  description: ISO country code for the company's principal business address.
+  meta:
+    sample_value: US
+- name: business_state
+  type: categorical
+  expr: business_state
+  label: Headquarters State
+  description: State or province of the company's principal business address.
+  meta:
+    sample_value: CA
+- name: business_city
+  type: categorical
+  expr: business_city
+  label: Headquarters City
+  description: City of the company's principal business address.
+  meta:
+    sample_value: CUPERTINO
+- name: ein
+  type: categorical
+  expr: ein
+  label: EIN
+  description: 'IRS Employer Identification Number — the federal tax ID for the company.
+
+    '
+  meta:
+    sample_value: '942404110'
+- name: fiscal_year_end_mmdd
+  type: categorical
+  expr: fiscal_year_end_mmdd
+  label: Fiscal Year End
+  description: 'Month and day when the company''s fiscal year ends (MMDD). Apple ends
+    September 30, shown as 0930.
+
+    '
+  meta:
+    sample_value: 0930
+- name: filer_status
+  type: categorical
+  expr: filer_status
+  label: Filer Status
+  description: 'SEC reporting tier from the latest filing. 1-LAF = Large Accelerated
+    Filer (files within 60 days of quarter end).
+
+    '
+  meta:
+    sample_value: 1-LAF
+- name: is_well_known_seasoned_issuer
+  type: categorical
+  expr: is_well_known_seasoned_issuer
+  label: WKSI
+  description: 'Whether the company qualifies as a Well-Known Seasoned Issuer — a
+    large, established filer with streamlined registration privileges.
+
+    '
+  meta:
+    sample_value: false
+- name: latest_filing_date
+  type: time
+  expr: latest_filing_date
+  type_params:
+    time_granularity: day
+  label: Latest Filing Date
+  description: 'Date the company most recently submitted a filing included in this
+    dataset.
+
+    '
+  meta:
+    sample_value: '2026-01-30'
+- name: latest_filing_adsh
+  type: categorical
+  expr: latest_filing_adsh
+  label: Latest Filing ADSH
+  description: 'Accession number of the most recent filing. Foreign key to finance.analytics.an_dim_filings
+    (entity filing) on adsh.
+
+    '
+  meta:
+    sample_value: 0000320193-26-000006
+measures:
+- name: company_count_measure
+  agg: count_distinct
+  expr: cik
+  description: 'Distinct count of companies (CIKs). Safe against duplicate rows because
+    each CIK appears at most once at this grain.
+
+    '
+metrics:
+- name: company_count
+  type: simple
+  label: Company Count
+  measure: company_count_measure
+  filter: null
+caveats:
+- 'Grain: one row per cik'
+join_keys: []
+meta:
+  database: finance
+  schema: analytics
+  table: an_dim_companies
+  qualified_table: finance.analytics.an_dim_companies
+  layer: analytics
+  grain: one row per cik
+  row_count: 7564

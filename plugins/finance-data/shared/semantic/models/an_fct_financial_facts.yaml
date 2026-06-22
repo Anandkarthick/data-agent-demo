@@ -1,0 +1,300 @@
+# GENERATED — do not edit. Run: python validation/generate_all.py
+name: an_fct_financial_facts
+description: Every dollar amount, share count, and ratio reported in XBRL financial
+  statements. Each row is one numeric fact from a filing — revenue for a quarter,
+  total assets at year end, EPS, segment breakdowns, etc. Use is_consolidated = true
+  for company-wide totals. Match period_end_date to filing_period_end_date to get
+  the filing's primary reporting period (not comparative prior-year columns).
+source_table: finance.analytics.an_fct_financial_facts
+grain: 'one row per adsh + tag + tag_version + period_end_date + duration_quarters
+  + unit_of_measure + segments + coregistrant
+
+  '
+primary_key: adsh
+domains:
+- financial_reporting
+- xbrl
+use_for:
+- Financial amounts and XBRL facts
+avoid_for:
+- Pre-pivoted KPI dashboards — consider finance.metrics.mtr_* tables
+entities:
+- name: filing
+  type: foreign
+  expr: adsh
+  description: 'The EDGAR submission this number was reported in. Foreign key to finance.analytics.an_dim_filings
+    (entity filing) on adsh.
+
+    '
+  label: Filing
+  meta:
+    sample_value: 0000320193-25-000079
+    references_entity: filing
+    references_qualified_table: finance.analytics.an_dim_filings
+    references_column: adsh
+- name: company
+  type: foreign
+  expr: cik
+  description: 'The company that reported this financial fact. Foreign key to finance.analytics.an_dim_companies
+    (entity company) on cik.
+
+    '
+  label: Company
+  meta:
+    sample_value: 0000320193
+    references_entity: company
+    references_qualified_table: finance.analytics.an_dim_companies
+    references_column: cik
+dimensions:
+- name: company_name
+  type: categorical
+  expr: company_name
+  label: Company Name
+  description: Company legal name at the time the source filing was submitted.
+  meta:
+    sample_value: APPLE INC
+- name: form
+  type: categorical
+  expr: form
+  label: Form Type
+  description: SEC form of the source filing — 10-K (annual) or 10-Q (quarterly).
+  meta:
+    sample_value: 10-K
+- name: fiscal_year
+  type: categorical
+  expr: fiscal_year
+  label: Filing Fiscal Year
+  description: 'Fiscal year label on the source filing (submission metadata). Not
+    always the same as the period the fact value applies to.
+
+    '
+  meta:
+    sample_value: '2025'
+- name: fiscal_period
+  type: categorical
+  expr: fiscal_period
+  label: Filing Fiscal Period
+  description: Fiscal period on the source filing — FY, Q1, Q2, Q3, or Q4.
+  meta:
+    sample_value: FY
+- name: filed_date
+  type: time
+  expr: filed_date
+  type_params:
+    time_granularity: day
+  label: Filed Date
+  description: Date the source filing was submitted to the SEC.
+  meta:
+    sample_value: '2025-10-31'
+- name: filing_period_end_date
+  type: time
+  expr: filing_period_end_date
+  type_params:
+    time_granularity: day
+  label: Filing Period End
+  description: 'The primary reporting period end date of the filing. Filter period_end_date
+    = filing_period_end_date to exclude prior-year comparative columns that appear
+    in the same 10-K.
+
+    '
+  meta:
+    sample_value: '2025-09-30'
+- name: tag
+  type: categorical
+  expr: tag
+  label: XBRL Tag
+  description: 'US-GAAP XBRL concept code for this fact (e.g. NetIncomeLoss for net
+    income, Assets for total assets).
+
+    '
+  meta:
+    sample_value: RevenueFromContractWithCustomerExcludingAssessedTax
+- name: tag_label
+  type: categorical
+  expr: tag_label
+  label: Tag Label
+  description: Human-readable name for the XBRL concept from the SEC taxonomy.
+  meta:
+    sample_value: Revenue from Contract with Customer, Excluding Assessed Tax
+- name: tag_version
+  type: categorical
+  expr: tag_version
+  label: Tag Version
+  description: US-GAAP taxonomy version (e.g. us-gaap/2025).
+  meta:
+    sample_value: us-gaap/2025
+- name: is_custom_tag
+  type: categorical
+  expr: is_custom_tag
+  label: Custom Tag
+  description: 'True when the company defined its own XBRL tag instead of using a
+    standard US-GAAP concept.
+
+    '
+  meta:
+    sample_value: false
+- name: period_end_date
+  type: time
+  expr: period_end_date
+  type_params:
+    time_granularity: day
+  label: Fact Period End
+  description: 'End date the fact value applies to — the "as of" or "for period ended"
+    date on the financial statement line.
+
+    '
+  meta:
+    sample_value: '2025-09-30'
+- name: duration_quarters
+  type: categorical
+  expr: duration_quarters
+  label: Duration (Quarters)
+  description: 'How long the fact covers. 0 = balance sheet point-in-time snapshot,
+    1 = one quarter, 4 = full fiscal year.
+
+    '
+  meta:
+    sample_value: 4
+- name: unit_of_measure
+  type: categorical
+  expr: unit_of_measure
+  label: Unit
+  description: 'Unit of the reported value. USD for dollar amounts, USD/shares for
+    EPS.
+
+    '
+  meta:
+    sample_value: USD
+- name: segments
+  type: categorical
+  expr: segments
+  label: Segment
+  description: 'Business segment or product breakdown. Null means consolidated company-wide
+    total — use is_consolidated = true for headline metrics.
+
+    '
+  meta:
+    sample_value: null
+- name: coregistrant
+  type: categorical
+  expr: coregistrant
+  label: Co-registrant
+  description: 'Subsidiary name when the fact applies to a co-registrant rather than
+    the parent. Null = parent/consolidated entity.
+
+    '
+  meta:
+    sample_value: null
+- name: is_consolidated
+  type: categorical
+  expr: is_consolidated
+  label: Consolidated
+  description: 'True when this is the company-wide total with no segment or subsidiary
+    breakdown. Required filter for headline revenue, net income, and assets.
+
+    '
+  meta:
+    sample_value: true
+- name: source_quarter
+  type: categorical
+  expr: source_quarter
+  label: Source Quarter
+  description: AQFS data release quarter this fact was loaded from.
+  meta:
+    sample_value: 2025q4
+measures:
+- name: fact_count_measure
+  agg: count_distinct
+  expr: 'adsh || ''|'' || tag || ''|'' || tag_version || ''|'' || period_end_date
+    || ''|'' || duration_quarters || ''|'' || unit_of_measure || ''|'' || coalesce(segments,
+    '''') || ''|'' || coalesce(coregistrant, '''')
+
+    '
+  description: 'Distinct count of financial facts at the declared grain. Uses a composite
+    natural key so duplicate rows are not double-counted.
+
+    '
+- name: filing_with_facts_measure
+  agg: count_distinct
+  expr: adsh
+  description: 'Distinct count of filings that contain at least one XBRL numeric fact.
+
+    '
+- name: company_with_facts_measure
+  agg: count_distinct
+  expr: cik
+  description: 'Distinct count of companies that have at least one reported financial
+    fact.
+
+    '
+- name: reported_amount_measure
+  agg: sum
+  expr: value
+  description: 'Sum of reported numeric amounts. Unit depends on tag (USD for dollars,
+    per-share for EPS). Always filter by tag and is_consolidated for meaningful totals.
+
+    '
+- name: consolidated_usd_amount_measure
+  agg: sum
+  expr: value
+  description: 'Sum of consolidated USD fact amounts. Apply metric filter for is_consolidated
+    = true and unit_of_measure = ''USD''.
+
+    '
+metrics:
+- name: financial_fact_count
+  type: simple
+  label: Financial Fact Count
+  measure: fact_count_measure
+  filter: null
+- name: filings_with_facts_count
+  type: simple
+  label: Filings With XBRL Facts
+  measure: filing_with_facts_measure
+  filter: null
+- name: companies_with_facts_count
+  type: simple
+  label: Companies With Financial Facts
+  measure: company_with_facts_measure
+  filter: null
+- name: total_reported_amount
+  type: simple
+  label: Total Reported Amount
+  measure: reported_amount_measure
+  filter: null
+- name: consolidated_usd_amount
+  type: simple
+  label: Consolidated USD Amount
+  measure: consolidated_usd_amount_measure
+  filter: '{{ Dimension(''is_consolidated'') }} = true AND {{ Dimension(''unit_of_measure'')
+    }} = ''USD''
+
+    '
+caveats:
+- 'Grain: one row per adsh + tag + tag_version + period_end_date + duration_quarters
+  + unit_of_measure + segments + coregistrant
+
+  '
+join_keys:
+- entity: filing
+  key: adsh
+  references_qualified_table: finance.analytics.an_dim_filings
+- entity: company
+  key: cik
+  references_qualified_table: finance.analytics.an_dim_companies
+meta:
+  database: finance
+  schema: analytics
+  table: an_fct_financial_facts
+  qualified_table: finance.analytics.an_fct_financial_facts
+  layer: analytics
+  grain: 'one row per adsh + tag + tag_version + period_end_date + duration_quarters
+    + unit_of_measure + segments + coregistrant
+
+    '
+  row_count: 21042124
+  natural_key_expr: 'adsh || ''|'' || tag || ''|'' || tag_version || ''|'' || period_end_date
+    || ''|'' || duration_quarters || ''|'' || unit_of_measure || ''|'' || coalesce(segments,
+    '''') || ''|'' || coalesce(coregistrant, '''')
+
+    '

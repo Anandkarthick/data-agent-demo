@@ -1,5 +1,0 @@
-{
-  "name": "sec-edgar",
-  "description": "Educational demonstration skills for SEC EDGAR data in Snowflake — not for production or investment use",
-  "version": "1.0.0"
-}
