@@ -1,0 +1,116 @@
+# Generator configuration — edit source path only
+# semantic_layer_dir is relative to plugins/finance-data/ (plugin root)
+source:
+  semantic_layer_dir: ../../../edgar/semantic_layer
+  semantic_models_glob: "semantic_models/*.yml"
+  metrics_file: metrics/edgar_metrics.yml
+
+output:
+  semantic_models_dir: shared/semantic/models
+  dictionary_file: shared/dictionary/data-dictionary.yaml
+  dictionary_index_file: shared/dictionary/dictionary-index.yaml
+  domain_mapping_file: shared/semantic/domain-mapping.md
+  translation_file: shared/semantic/semantic-models-translation.md
+  test_queries_file: evals/test-queries.yaml
+
+domain_inference:
+  an_dim_companies: [corporate_registry, identity]
+  an_dim_filings: [regulatory_reporting, filings]
+  an_fct_financial_facts: [financial_reporting, xbrl]
+
+entity_aliases:
+  company: [issuer, registrant, public company, cik, ticker company]
+  filing: [submission, report, accession, adsh, "10-k", "10-q"]
+  financial_fact: [xbrl fact, numeric fact, financial line item]
+
+metric_alias_templates:
+  company_count: [company count, number of companies, how many companies, issuer count]
+  filing_count: [filing count, number of filings, submission count, how many filings]
+  filings_with_text_count: [filings with text, narrative filings, searchable filings]
+  financial_fact_count: [fact count, number of facts, xbrl fact count]
+  consolidated_usd_amount: [consolidated amount, usd amount, consolidated usd]
+
+eval:
+  metric_questions:
+    company_count: How many public companies are in the EDGAR demo dataset?
+    filing_count: How many EDGAR filings are in the dataset?
+    filings_with_text_count: How many filings have full narrative text loaded?
+    companies_with_filings_count: How many companies have at least one filing?
+    financial_fact_count: How many XBRL financial facts are in the dataset?
+    filings_with_facts_count: How many filings contain XBRL facts?
+    companies_with_facts_count: How many companies have reported financial facts?
+    facts_per_filing: What is the average number of XBRL facts per filing?
+  extra_queries:
+    - id: apple_cik_lookup
+      kind: lookup
+      question: What is Apple's CIK?
+      dictionary_entry_id: company
+      semantic_models: [an_dim_companies]
+      sql: |
+        SELECT cik AS value
+        FROM finance.analytics.an_dim_companies
+        WHERE company_name ILIKE '%APPLE%'
+        LIMIT 1
+      expect:
+        type: string
+        value: "0000320193"
+      agent_checks:
+        qualified_table: finance.analytics.an_dim_companies
+        must_use: [company_name, cik]
+        answer_contains: "0000320193"
+    - id: apple_fy2025_revenue
+      kind: metric_drift
+      question: What was Apple's consolidated USD revenue for fiscal year 2025?
+      dictionary_entry_id: consolidated_usd_amount
+      semantic_models: [an_fct_financial_facts]
+      concepts: [consolidated_reporting, primary_reporting_period]
+      sql: |
+        SELECT SUM(value) AS value
+        FROM finance.analytics.an_fct_financial_facts
+        WHERE cik = '0000320193'
+          AND tag = 'RevenueFromContractWithCustomerExcludingAssessedTax'
+          AND is_consolidated = true
+          AND unit_of_measure = 'USD'
+          AND period_end_date = filing_period_end_date
+          AND duration_quarters = 4
+          AND fiscal_year = '2025'
+      expect:
+        type: numeric
+        value: 416161000000
+        tolerance_pct: 0
+      agent_checks:
+        must_use: [is_consolidated, period_end_date, filing_period_end_date]
+        must_not_use: ["count(*)"]
+    - id: apple_latest_10k
+      kind: lookup
+      question: What is Apple's most recent 10-K filing accession number?
+      dictionary_entry_id: filing
+      semantic_models: [an_dim_companies, an_dim_filings]
+      sql: |
+        SELECT f.adsh AS value
+        FROM finance.analytics.an_dim_filings f
+        WHERE f.cik = '0000320193'
+          AND f.form = '10-K'
+        ORDER BY f.filed_date DESC
+        LIMIT 1
+      expect:
+        type: string_present
+      agent_checks:
+        join_on: cik
+        must_use: [form, filed_date]
+    - id: filings_with_text_filter
+      kind: agent_behavior
+      question: How many filings have narrative text available?
+      dictionary_entry_id: filings_with_text_count
+      semantic_models: [an_dim_filings]
+      sql: |
+        SELECT COUNT(DISTINCT adsh) AS value
+        FROM finance.analytics.an_dim_filings
+        WHERE has_filing_text = true
+      expect:
+        type: exact
+        value: 700
+        tolerance_pct: 5
+      agent_checks:
+        must_use: [has_filing_text, "count(distinct"]
+        must_not_use: ["count(*)"]

@@ -5,18 +5,18 @@
     "name": "data-agent-demo"
   },
   "metadata": {
-    "description": "Educational demo: Claude skills for exploring SEC EDGAR data in Snowflake (not for production or investment use)",
-    "version": "1.0.0"
+    "description": "Educational demo: SEC EDGAR finance data agent with semantic model YAML (not for production or investment use)",
+    "version": "0.3.0"
   },
   "plugins": [
     {
-      "name": "sec-edgar",
-      "description": "Educational demo skills for SEC EDGAR Snowflake data — table reference, sample SQL, and dbt workflow",
-      "version": "1.0.0",
-      "source": "./plugins/sec-edgar",
+      "name": "finance-data",
+      "description": "Reusable analytics data agent skeleton — dictionary, semantic models, topic briefs, validation",
+      "version": "0.3.0",
+      "source": "./plugins/finance-data",
       "strict": false,
       "category": "data",
-      "tags": ["sec", "edgar", "snowflake", "dbt", "education", "demo"]
+      "tags": ["sec", "edgar", "snowflake", "finance", "semantic-layer", "education", "demo"]
     }
   ]
 }

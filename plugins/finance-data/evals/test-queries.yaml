@@ -1,0 +1,261 @@
+# GENERATED — do not edit. Run: python validation/generate_all.py
+version: '1.0'
+_generated: true
+_generated_from: edgar semantic_layer metrics + eval.extra_queries
+description: Drift-check queries for SEC EDGAR demo data. Run via validation/run_evals.py
+  or /finance-data:evals.
+queries:
+- id: company_count
+  kind: metric_drift
+  question: How many public companies are in the EDGAR demo dataset?
+  dictionary_entry_id: company_count
+  semantic_models:
+  - an_dim_companies
+  sql: 'SELECT COUNT(DISTINCT cik) AS value
+
+    FROM finance.analytics.an_dim_companies'
+  expect:
+    type: exact
+    value: 7564
+    tolerance_pct: 0
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: filing_count
+  kind: metric_drift
+  question: How many EDGAR filings are in the dataset?
+  dictionary_entry_id: filing_count
+  semantic_models:
+  - an_dim_filings
+  sql: 'SELECT COUNT(DISTINCT adsh) AS value
+
+    FROM finance.analytics.an_dim_filings'
+  expect:
+    type: exact
+    value: 38745
+    tolerance_pct: 0
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: filings_with_text_count
+  kind: metric_drift
+  question: How many filings have full narrative text loaded?
+  dictionary_entry_id: filings_with_text_count
+  semantic_models:
+  - an_dim_filings
+  sql: 'SELECT COUNT(DISTINCT adsh) AS value
+
+    FROM finance.analytics.an_dim_filings
+
+    WHERE has_filing_text = true'
+  expect:
+    type: exact
+    value: 700
+    tolerance_pct: 0
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: companies_with_filings_count
+  kind: metric_drift
+  question: How many companies have at least one filing?
+  dictionary_entry_id: companies_with_filings_count
+  semantic_models:
+  - an_dim_filings
+  sql: 'SELECT COUNT(DISTINCT cik) AS value
+
+    FROM finance.analytics.an_dim_filings'
+  expect:
+    type: numeric_present
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: financial_fact_count
+  kind: metric_drift
+  question: How many XBRL financial facts are in the dataset?
+  dictionary_entry_id: financial_fact_count
+  semantic_models:
+  - an_fct_financial_facts
+  sql: 'SELECT COUNT(DISTINCT adsh || ''|'' || tag || ''|'' || tag_version || ''|''
+    || period_end_date || ''|'' || duration_quarters || ''|'' || unit_of_measure ||
+    ''|'' || coalesce(segments, '''') || ''|'' || coalesce(coregistrant, '''')
+
+    ) AS value
+
+    FROM finance.analytics.an_fct_financial_facts'
+  expect:
+    type: exact
+    value: 21041956
+    tolerance_pct: 0
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: filings_with_facts_count
+  kind: metric_drift
+  question: How many filings contain XBRL facts?
+  dictionary_entry_id: filings_with_facts_count
+  semantic_models:
+  - an_fct_financial_facts
+  sql: 'SELECT COUNT(DISTINCT adsh) AS value
+
+    FROM finance.analytics.an_fct_financial_facts'
+  expect:
+    type: exact
+    value: 38745
+    tolerance_pct: 0
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: companies_with_facts_count
+  kind: metric_drift
+  question: How many companies have reported financial facts?
+  dictionary_entry_id: companies_with_facts_count
+  semantic_models:
+  - an_fct_financial_facts
+  sql: 'SELECT COUNT(DISTINCT cik) AS value
+
+    FROM finance.analytics.an_fct_financial_facts'
+  expect:
+    type: numeric_present
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: total_reported_amount
+  kind: metric_drift
+  question: Total Reported Amount
+  dictionary_entry_id: total_reported_amount
+  semantic_models:
+  - an_fct_financial_facts
+  sql: 'SELECT SUM(value) AS value
+
+    FROM finance.analytics.an_fct_financial_facts'
+  expect:
+    type: numeric_present
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: consolidated_usd_amount
+  kind: metric_drift
+  question: Consolidated USD Amount
+  dictionary_entry_id: consolidated_usd_amount
+  semantic_models:
+  - an_fct_financial_facts
+  sql: 'SELECT SUM(value) AS value
+
+    FROM finance.analytics.an_fct_financial_facts
+
+    WHERE is_consolidated = true AND unit_of_measure = ''USD'''
+  expect:
+    type: numeric
+    value: 416161000000.0
+    tolerance_pct: 0
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: facts_per_filing
+  kind: metric_drift
+  question: What is the average number of XBRL facts per filing?
+  dictionary_entry_id: facts_per_filing
+  semantic_models: []
+  sql: 'SELECT (COUNT(DISTINCT adsh || ''|'' || tag || ''|'' || tag_version || ''|''
+    || period_end_date || ''|'' || duration_quarters || ''|'' || unit_of_measure ||
+    ''|'' || coalesce(segments, '''') || ''|'' || coalesce(coregistrant, '''')
+
+    )
+
+    FROM finance.analytics.an_fct_financial_facts) / NULLIF((COUNT(DISTINCT adsh)
+
+    FROM finance.analytics.an_fct_financial_facts), 0) AS value'
+  expect:
+    type: numeric
+    tolerance_pct: 5
+    value: 543.1
+  agent_checks:
+    must_not_use:
+    - count(*)
+- id: apple_cik_lookup
+  kind: lookup
+  question: What is Apple's CIK?
+  dictionary_entry_id: company
+  semantic_models:
+  - an_dim_companies
+  sql: 'SELECT cik AS value
+
+    FROM finance.analytics.an_dim_companies
+
+    WHERE company_name ILIKE ''%APPLE%''
+
+    LIMIT 1
+
+    '
+  expect:
+    type: string
+    value: 0000320193
+  agent_checks:
+    qualified_table: finance.analytics.an_dim_companies
+    must_use:
+    - company_name
+    - cik
+    answer_contains: 0000320193
+- id: apple_fy2025_revenue
+  kind: metric_drift
+  question: What was Apple's consolidated USD revenue for fiscal year 2025?
+  dictionary_entry_id: consolidated_usd_amount
+  semantic_models:
+  - an_fct_financial_facts
+  concepts:
+  - consolidated_reporting
+  - primary_reporting_period
+  sql: "SELECT SUM(value) AS value\nFROM finance.analytics.an_fct_financial_facts\n\
+    WHERE cik = '0000320193'\n  AND tag = 'RevenueFromContractWithCustomerExcludingAssessedTax'\n\
+    \  AND is_consolidated = true\n  AND unit_of_measure = 'USD'\n  AND period_end_date\
+    \ = filing_period_end_date\n  AND duration_quarters = 4\n  AND fiscal_year = '2025'\n"
+  expect:
+    type: numeric
+    value: 416161000000
+    tolerance_pct: 0
+  agent_checks:
+    must_use:
+    - is_consolidated
+    - period_end_date
+    - filing_period_end_date
+    must_not_use:
+    - count(*)
+- id: apple_latest_10k
+  kind: lookup
+  question: What is Apple's most recent 10-K filing accession number?
+  dictionary_entry_id: filing
+  semantic_models:
+  - an_dim_companies
+  - an_dim_filings
+  sql: "SELECT f.adsh AS value\nFROM finance.analytics.an_dim_filings f\nWHERE f.cik\
+    \ = '0000320193'\n  AND f.form = '10-K'\nORDER BY f.filed_date DESC\nLIMIT 1\n"
+  expect:
+    type: string_present
+  agent_checks:
+    join_on: cik
+    must_use:
+    - form
+    - filed_date
+- id: filings_with_text_filter
+  kind: agent_behavior
+  question: How many filings have narrative text available?
+  dictionary_entry_id: filings_with_text_count
+  semantic_models:
+  - an_dim_filings
+  sql: 'SELECT COUNT(DISTINCT adsh) AS value
+
+    FROM finance.analytics.an_dim_filings
+
+    WHERE has_filing_text = true
+
+    '
+  expect:
+    type: exact
+    value: 700
+    tolerance_pct: 5
+  agent_checks:
+    must_use:
+    - has_filing_text
+    - count(distinct
+    must_not_use:
+    - count(*)

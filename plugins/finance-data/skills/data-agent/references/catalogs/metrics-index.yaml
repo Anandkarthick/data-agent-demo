@@ -1,0 +1,61 @@
+version: '1.0'
+_generated: true
+metrics:
+- name: company_count
+  semantic_model: an_dim_companies
+  measure: company_count_measure
+  agg: count_distinct
+  expr: cik
+  qualified_table: finance.analytics.an_dim_companies
+- name: filing_count
+  semantic_model: an_dim_filings
+  measure: filing_count_measure
+  agg: count_distinct
+  expr: adsh
+  qualified_table: finance.analytics.an_dim_filings
+- name: filings_with_text_count
+  semantic_model: an_dim_filings
+  measure: filings_with_text_measure
+  agg: count_distinct
+  expr: adsh
+  qualified_table: finance.analytics.an_dim_filings
+- name: companies_with_filings_count
+  semantic_model: an_dim_filings
+  measure: company_with_filings_measure
+  agg: count_distinct
+  expr: cik
+  qualified_table: finance.analytics.an_dim_filings
+- name: financial_fact_count
+  semantic_model: an_fct_financial_facts
+  measure: fact_count_measure
+  agg: count_distinct
+  expr: 'adsh || ''|'' || tag || ''|'' || tag_version || ''|'' || period_end_date
+    || ''|'' || duration_quarters || ''|'' || unit_of_measure || ''|'' || coalesce(segments,
+    '''') || ''|'' || coalesce(coregistrant, '''')
+
+    '
+  qualified_table: finance.analytics.an_fct_financial_facts
+- name: filings_with_facts_count
+  semantic_model: an_fct_financial_facts
+  measure: filing_with_facts_measure
+  agg: count_distinct
+  expr: adsh
+  qualified_table: finance.analytics.an_fct_financial_facts
+- name: companies_with_facts_count
+  semantic_model: an_fct_financial_facts
+  measure: company_with_facts_measure
+  agg: count_distinct
+  expr: cik
+  qualified_table: finance.analytics.an_fct_financial_facts
+- name: total_reported_amount
+  semantic_model: an_fct_financial_facts
+  measure: reported_amount_measure
+  agg: sum
+  expr: value
+  qualified_table: finance.analytics.an_fct_financial_facts
+- name: consolidated_usd_amount
+  semantic_model: an_fct_financial_facts
+  measure: consolidated_usd_amount_measure
+  agg: sum
+  expr: value
+  qualified_table: finance.analytics.an_fct_financial_facts

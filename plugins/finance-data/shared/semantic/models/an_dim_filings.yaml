@@ -1,0 +1,227 @@
+# GENERATED — do not edit. Run: python validation/generate_all.py
+name: an_dim_filings
+description: The catalog of EDGAR submissions in the demo dataset. Each row is one
+  filing (10-K annual report, 10-Q quarterly report, or amendment) identified by ADSH.
+  Use to browse what was filed, when, and for which reporting period. The has_filing_text
+  flag shows whether full narrative text is available (~700 of 38,745 filings in the
+  demo corpus).
+source_table: finance.analytics.an_dim_filings
+grain: one row per adsh
+primary_key: adsh
+domains:
+- regulatory_reporting
+- filings
+use_for:
+- Lookup and browse
+- Filing catalog and submission metadata
+avoid_for:
+- Row-level XBRL facts — use an_fct_financial_facts
+entities:
+- name: filing
+  type: primary
+  expr: adsh
+  description: 'A single EDGAR submission — one 10-K, 10-Q, or amendment. Identified
+    by ADSH (accession number), the unique key linking structured XBRL data and filing
+    document text.
+
+    '
+  label: Filing
+  meta:
+    sample_value: 0000320193-24-000123
+    business_definition: 'An official report a company files with the SEC. Contains
+      financial statements (XBRL), MD&A, risk factors, and other disclosures.
+
+      '
+- name: company
+  type: foreign
+  expr: cik
+  description: 'The company that submitted this filing. Foreign key to finance.analytics.an_dim_companies
+    (entity company) on cik.
+
+    '
+  label: Company
+  meta:
+    sample_value: 0000320193
+    references_entity: company
+    references_qualified_table: finance.analytics.an_dim_companies
+    references_column: cik
+dimensions:
+- name: company_name
+  type: categorical
+  expr: company_name
+  label: Company Name
+  description: 'Company legal name at the time this filing was submitted (point-in-time,
+    not necessarily the current name in an_dim_companies).
+
+    '
+  meta:
+    sample_value: APPLE INC
+- name: sic
+  type: categorical
+  expr: sic
+  label: SIC Code
+  description: Industry classification code at the time of this filing.
+  meta:
+    sample_value: '3571'
+- name: form
+  type: categorical
+  expr: form
+  label: Form Type
+  description: 'SEC form type. 10-K = annual report, 10-Q = quarterly report. Amendments
+    appear as 10-K/A or 10-Q/A.
+
+    '
+  meta:
+    sample_value: 10-K
+- name: period_end_date
+  type: time
+  expr: period_end_date
+  type_params:
+    time_granularity: day
+  label: Period End Date
+  description: 'End date of the reporting period the financial statements in this
+    filing cover (the "as of" or "for the period ended" date).
+
+    '
+  meta:
+    sample_value: '2024-09-30'
+- name: fiscal_year
+  type: categorical
+  expr: fiscal_year
+  label: Fiscal Year
+  description: 'Fiscal year the filing belongs to. May differ from calendar year (e.g.
+    Apple''s FY2024 ends September 2024).
+
+    '
+  meta:
+    sample_value: '2024'
+- name: fiscal_period
+  type: categorical
+  expr: fiscal_period
+  label: Fiscal Period
+  description: 'Position within the fiscal year — FY (annual), Q1, Q2, Q3, or Q4.
+
+    '
+  meta:
+    sample_value: FY
+- name: filed_date
+  type: time
+  expr: filed_date
+  type_params:
+    time_granularity: day
+  label: Filed Date
+  description: Date the company submitted this filing to the SEC.
+  meta:
+    sample_value: '2024-11-01'
+- name: accepted_at
+  type: time
+  expr: accepted_at
+  type_params:
+    time_granularity: day
+  label: Accepted At
+  description: Timestamp when the SEC's EDGAR system accepted the submission.
+  meta:
+    sample_value: '2024-11-01 06:02:00'
+- name: filer_status
+  type: categorical
+  expr: filer_status
+  label: Filer Status
+  description: SEC acceleration tier at the time of this filing.
+  meta:
+    sample_value: 1-LAF
+- name: is_well_known_seasoned_issuer
+  type: categorical
+  expr: is_well_known_seasoned_issuer
+  label: WKSI
+  description: Well-Known Seasoned Issuer status at the time of this filing.
+  meta:
+    sample_value: true
+- name: source_quarter
+  type: categorical
+  expr: source_quarter
+  label: Source Quarter
+  description: 'AQFS data release quarter this filing was loaded from (e.g. 2024q4).
+
+    '
+  meta:
+    sample_value: 2024q4
+- name: has_filing_text
+  type: categorical
+  expr: has_filing_text
+  label: Has Filing Text
+  description: 'Whether the full EDGAR .txt document is loaded in the demo corpus.
+    False for most filings — only ~700 have narrative text available.
+
+    '
+  meta:
+    sample_value: true
+    sample_value_no_text: false
+- name: filing_text_char_count
+  type: categorical
+  expr: filing_text_char_count
+  label: Document Size (chars)
+  description: 'Character count of the full filing document. Null when has_filing_text
+    is false.
+
+    '
+  meta:
+    sample_value: 9759333
+    sample_value_no_text: null
+- name: filing_url
+  type: categorical
+  expr: filing_url
+  label: Filing URL
+  description: Direct link to the original filing on sec.gov.
+  meta:
+    sample_value: https://www.sec.gov/Archives/edgar/data/320193/0000320193-24-000123.txt
+measures:
+- name: filing_count_measure
+  agg: count_distinct
+  expr: adsh
+  description: 'Distinct count of EDGAR filings (ADSHs). One filing = one submission.
+
+    '
+- name: filings_with_text_measure
+  agg: count_distinct
+  expr: adsh
+  description: 'Distinct count of filings with full document text in the demo corpus.
+    Apply filter has_filing_text = true.
+
+    '
+- name: company_with_filings_measure
+  agg: count_distinct
+  expr: cik
+  description: 'Distinct count of companies that have at least one filing in the dataset.
+
+    '
+metrics:
+- name: filing_count
+  type: simple
+  label: Filing Count
+  measure: filing_count_measure
+  filter: null
+- name: filings_with_text_count
+  type: simple
+  label: Filings With Text
+  measure: filings_with_text_measure
+  filter: '{{ Dimension(''has_filing_text'') }} = true'
+- name: companies_with_filings_count
+  type: simple
+  label: Companies With Filings
+  measure: company_with_filings_measure
+  filter: null
+caveats:
+- 'Grain: one row per adsh'
+join_keys:
+- entity: company
+  key: cik
+  references_qualified_table: finance.analytics.an_dim_companies
+meta:
+  database: finance
+  schema: analytics
+  table: an_dim_filings
+  qualified_table: finance.analytics.an_dim_filings
+  layer: analytics
+  grain: one row per adsh
+  row_count: 38745
+  filings_with_text: 700

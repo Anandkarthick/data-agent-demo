@@ -1,78 +1,73 @@
 # data-agent-demo
 
-> **Educational and demonstration purposes only.** See [DISCLAIMER.md](DISCLAIMER.md).
+> **Educational template only.** See [DISCLAIMER.md](DISCLAIMER.md).
 
-Claude Code **plugin marketplace** with sample skills for exploring SEC EDGAR financial data in Snowflake. Intended for learning how data agents can query structured XBRL facts and filing documents — not for production analytics or investment decisions.
+Claude Code plugin marketplace with a **reusable data agent skeleton** — separates business knowledge (dictionary, semantic models) from execution (SKILL.md, query rules, validation).
 
-## Structure
-
-```
-data-agent-demo/
-├── .claude-plugin/
-│   └── marketplace.json          ← required for /plugin marketplace add
-├── DISCLAIMER.md
-├── LICENSE
-└── plugins/
-    └── sec-edgar/
-        ├── .claude-plugin/
-        │   └── plugin.json
-        └── skills/
-            ├── sec-edgar-data-model/   # table/layer reference
-            ├── sec-edgar-query/        # sample SQL patterns
-            └── sec-edgar-dbt/          # dbt demo workflow
-```
-
-## Install in Claude Code
-
-After pushing to GitHub (replace `<owner>` with your GitHub username or org):
+## Install
 
 ```text
 /plugin marketplace add <owner>/data-agent-demo
-/plugin install sec-edgar@data-agent-demo
+/plugin install finance-data@data-agent-demo
+/finance-data:data-agent    # ad-hoc questions
+/finance-data:evals         # drift checks
 ```
 
-Local development:
+## Plugin tree (`finance-data`)
 
-```text
-/plugin marketplace add /path/to/data-agent-demo
-/plugin install sec-edgar@data-agent-demo
+```
+finance-data/
+├── PLUGIN_ARCHITECTURE.md
+├── shared/
+│   ├── dictionary/
+│   │   ├── data-dictionary.yaml      # full business definitions
+│   │   └── dictionary-index.yaml   # alias → id router
+│   └── semantic/
+│       ├── models/sem__*.yaml        # table contracts
+│       ├── domain-mapping.md
+│       └── semantic-models-translation.md
+├── skills/
+│   ├── data-agent/SKILL.md           # ad-hoc query routing
+│   └── evals/SKILL.md                # drift / regression runner
+├── validation/
+│   ├── generate_all.py
+│   ├── run_evals.py
+│   └── validate_plugin.py
+└── evals/
+    └── test-queries.yaml       # GENERATED drift checks
 ```
 
-Validate:
+## Layers
 
-```text
-/plugin validate .
+| Layer | Purpose |
+|-------|---------|
+| **SKILL.md** | Routing, workflow, safety, when to trigger |
+| **Dictionary** | What terms mean, aliases, gotchas, default variants |
+| **Semantic models** | Grain, keys, measures, use_for / avoid_for |
+| **Topics** | Domain playbooks (activation, retention, revenue, …) |
+| **Query refs** | SQL dialect, joins, validation checklist |
+| **Evals** | Generated test queries + Snowflake drift runner |
+
+## Validate
+
+```bash
+cd plugins/finance-data
+python validation/generate_all.py
+python validation/validate_plugin.py
+python validation/run_evals.py --dry-run
 ```
 
 ## Skills
 
-| Skill | Purpose |
-|-------|---------|
-| `sec-edgar-data-model` | Demo table/layer reference, join keys, NUM gotchas |
-| `sec-edgar-query` | Sample SQL for companies, KPIs, filings |
-| `sec-edgar-dbt` | Demo dbt tags, run commands, PAT auth |
+| Invoke | Purpose |
+|--------|---------|
+| `/finance-data:data-agent` | Answer analytics questions, write SQL |
+| `/finance-data:evals` | Run test queries, detect data drift |
 
-Invoke (namespaced by plugin):
+## Customize for your domain
 
-```text
-/sec-edgar:sec-edgar-query
-```
-
-## Demo Snowflake layout
-
-These skills assume a sample `finance` database:
-
-- Schemas: `raw_sec`, `raw_filings`, `refined`, `analytics`, `metrics`
-- Data: public SEC EDGAR sources, loaded for a **limited quarter/filing subset**
+Replace `analytics.example_*` tables and dictionary entries with your data. SEC EDGAR content lives in the separate `edgar` repo `semantic_layer/` — copy into `shared/` when ready.
 
 ## License
 
-[MIT](LICENSE) — permissive open source. Safe for public GitHub repos and forks.
-
-## Adding skills
-
-1. Create `plugins/sec-edgar/skills/<skill-name>/SKILL.md` with YAML frontmatter (`name`, `description`)
-2. Keep content clearly labeled as educational/demo
-3. Bump `version` in `plugins/sec-edgar/.claude-plugin/plugin.json`
-4. Bump marketplace `metadata.version` in `.claude-plugin/marketplace.json`
-5. Push — users run `/plugin marketplace update`
+[MIT](LICENSE)
