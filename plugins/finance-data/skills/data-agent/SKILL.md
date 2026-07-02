@@ -42,11 +42,12 @@ Run `python validation/generate_all.py` after source changes.
 2. Load full entry → shared/dictionary/data-dictionary.yaml
 3. Route domain → shared/semantic/domain-mapping.md
 4. Select semantic model(s) → use_for / avoid_for from generated YAML
-5. Read shared/semantic/models/<name>.yaml for grain, keys, measures
-6. Write SQL → references/query/
-7. Self-validate → references/query/validation-checklist.md
-8. Score confidence → references/confidence/rules.md
-9. Present result → format below (templates in references/confidence/templates/)
+5. Read topic brief if domain matches → references/topics/<domain>.md
+6. Read shared/semantic/models/<name>.yaml for grain, keys, measures
+7. Write SQL → references/query/
+8. Self-validate → references/query/validation-checklist.md
+9. Score confidence → references/confidence/rules.md
+10. Present result → format below (templates in references/confidence/templates/)
 ```
 
 ## Data dictionary schema
@@ -66,11 +67,11 @@ entry and domain without reading the full dictionary first.
 
 ## Domain routing
 
-| If question about… | Domain | Semantic model |
-|--------------------|--------|----------------|
-| Companies, CIK, tickers | `corporate_registry` | `an_dim_companies` |
-| Filings, 10-K/10-Q, text | `regulatory_reporting` | `an_dim_filings` |
-| Revenue, assets, XBRL facts | `financial_reporting` | `an_fct_financial_facts` |
+| If question about… | Domain | Semantic model | Topic brief |
+|--------------------|--------|----------------|-------------|
+| Companies, CIK, tickers | `corporate_registry` | `an_dim_companies` | `references/topics/companies.md` |
+| Filings, 10-K/10-Q, text | `regulatory_reporting` | `an_dim_filings` | `references/topics/filings.md` |
+| Revenue, assets, XBRL facts | `financial_reporting` | `an_fct_financial_facts` | `references/topics/financial-facts.md` or `revenue.md` |
 
 See `shared/semantic/domain-mapping.md` for full routing.
 

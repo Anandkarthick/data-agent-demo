@@ -29,13 +29,13 @@ Reusable skeleton separating **business knowledge** (dictionary, semantic models
 | `skills/.../catalogs/metrics-index.yaml` | **Generated** |
 | `skills/.../catalog/semantic-model-catalog.md` | **Generated** |
 | `skills/evals/SKILL.md` | Hand-authored (runner workflow) |
-| Topic briefs (`references/topics/*.md`) | Template playbooks |
+| Topic briefs (`references/topics/*.md`) | Hand-authored domain playbooks |
 
 ## Adding a new domain (checklist)
 
-1. Add semantic model YAML in `shared/semantic/models/sem__<entity>.yaml`
-2. Add dictionary entries + aliases in `shared/dictionary/`
-3. Update `dictionary-index.yaml` with new aliases
+1. Add semantic model source in your upstream semantic layer (or hand-author `shared/semantic/models/an_<entity>.yaml` for a fork)
+2. Add dictionary entries + aliases (via source layer or `generate.config.yaml` entity/metric aliases)
+3. Regenerate `dictionary-index.yaml` with `validation/generate_all.py`
 4. Add domain row in `shared/semantic/domain-mapping.md`
 5. Add topic brief in `references/topics/<domain>.md`
 6. Regenerate all artifacts (`validation/generate_all.py`)

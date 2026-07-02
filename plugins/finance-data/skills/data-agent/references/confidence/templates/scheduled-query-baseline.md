@@ -23,11 +23,11 @@ Run **before** freezing a query on a schedule.
 
 ### Dummy example
 
-**Query purpose:** Weekly active users by region.
+**Query purpose:** Weekly filing count for 10-K submissions.
 
-**Semantic model(s):** `sem__users`, `sem__events`
+**Semantic model(s):** `an_dim_filings`
 
-**Pre-schedule confidence:** 🔵 **B (88%)** — semantic model; region filter assumed default
+**Pre-schedule confidence:** 🔵 **B (88%)** — semantic model; form filter verified
 
 **Schedule recommendation:**
 - [x] A or B — safe to schedule
